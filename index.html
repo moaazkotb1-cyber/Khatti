@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خطّي — غيّر خطك زي ما تحب، جوه المتصفح</title>
+<meta name="description" content="خطّي: أداة عربية تشتغل في المتصفح تثبّت خصائص الخطوط (ss01، cv01، الصفر المشطوب…) وتحوّل الخطوط المتغيّرة لخط ثابت، وتغيّر اسم العيلة، من غير ما ترفع ملفك لأي سيرفر.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315181d'/%3E%3Cpath d='M8 13.5h9.5a4.4 4.4 0 0 1 0 8.8H10' stroke='%23e3ac4f' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='8.4' cy='10' r='1.7' fill='%237fa6f5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#0c0e11; --panel:#14171c; --panel-2:#191d24; --line:#242a33;
+  --text:#e9ecf1; --muted:#939caa; --accent:#e3ac4f; --accent-ink:#22190a;
+  --blue:#7fa6f5; --ok:#4cc38a; --err:#f07171; --warn:#e3ac4f;
+  --radius:16px; --shadow:0 12px 34px rgba(0,0,0,.4);
+}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 520px at 85% -12%, #1b2334 0%, transparent 62%),
+    radial-gradient(900px 500px at 5% 110%, #171f2c 0%, transparent 60%),
+    var(--bg);
+  color:var(--text); min-height:100vh;
+  font-family:"IBM Plex Sans Arabic",-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;
+  line-height:1.65; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--blue)}
+
+/* header */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:13px}
+.mark{width:46px;height:46px;flex:0 0 auto}
+.brand h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.4px}
+.brand p{margin:1px 0 0;font-size:13px;color:var(--muted)}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{
+  font-size:12px;padding:5px 11px;border-radius:999px;color:var(--muted);
+  border:1px solid var(--line);background:rgba(255,255,255,.02);
+}
+.badge.dot::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--ok);margin-inline-end:7px;vertical-align:middle}
+
+/* layout */
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:18px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.preview-col{position:sticky;top:18px}
+@media (max-width:900px){.preview-col{position:static}}
+
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)) ,var(--panel);
+  border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 14px;box-shadow:var(--shadow)}
+.card > h2{margin:0 0 12px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:9px}
+.step{width:22px;height:22px;border-radius:7px;background:rgba(227,172,79,.14);color:var(--accent);
+  font-size:12px;display:grid;place-items:center;font-weight:700;flex:0 0 auto}
+.hint{margin:10px 0 0;font-size:12.5px;color:var(--muted);line-height:1.7}
+.hint b{color:#cfd6e0;font-weight:600}
+
+/* drop zone */
+.drop{border:1.5px dashed #313947;border-radius:13px;padding:22px 16px;text-align:center;cursor:pointer;
+  transition:.16s border-color,.16s background, .16s transform;background:rgba(255,255,255,.012)}
+.drop:hover,.drop.over{border-color:var(--accent);background:rgba(227,172,79,.06)}
+.drop .big{font-size:15px;font-weight:600}
+.drop .small{font-size:12.5px;color:var(--muted);margin-top:4px}
+.drop .ico{font-size:22px;color:var(--accent);margin-bottom:4px}
+
+/* info chips */
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.chip{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--panel-2);
+  border:1px solid var(--line);color:#c6cdd8;white-space:nowrap}
+.chip b{color:var(--text);font-weight:600}
+.chip.acc{border-color:rgba(227,172,79,.35);color:var(--accent)}
+
+/* axes */
+.axis{margin-top:12px}
+.axis:first-of-type{margin-top:4px}
+.axis-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13px}
+.axis-head .tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--blue);font-size:12px}
+.axis-head .val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600;font-size:13px}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--accent);height:22px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row > *{min-width:0}
+select,input[type=text]{
+  background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:10px;
+  padding:8px 10px;font:inherit;font-size:13.5px;width:100%;
+}
+select:focus,input[type=text]:focus,textarea:focus{outline:2px solid rgba(127,166,245,.45);outline-offset:1px}
+textarea{
+  background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:12px;
+  padding:11px 12px;font:inherit;font-size:14px;width:100%;resize:vertical;min-height:84px;line-height:1.8;
+}
+label.lbl{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 5px}
+.toggle{display:flex;align-items:center;gap:9px;font-size:13px;color:#cfd6e0;margin-top:12px;cursor:pointer}
+.toggle input{accent-color:var(--accent);width:16px;height:16px}
+
+/* features */
+.feat-search{margin-bottom:10px}
+.feats{max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:7px;padding-inline-end:4px}
+.feats::-webkit-scrollbar{width:8px}
+.feats::-webkit-scrollbar-thumb{background:#2c333e;border-radius:8px}
+.feat{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:nowrap;
+  padding:7px 10px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.012)}
+.feat .left{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto;overflow:hidden}
+.feat .tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--blue);
+  background:rgba(127,166,245,.1);padding:2px 7px;border-radius:6px}
+.feat .nm{font-size:13px;color:#dfe4ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:0 0 auto}
+.seg button{
+  font:inherit;font-size:11.5px;padding:5px 9px;background:transparent;color:var(--muted);
+  border:0;border-inline-start:1px solid var(--line);cursor:pointer;white-space:nowrap
+}
+.seg button:first-child{border-inline-start:0}
+.seg button.on{background:rgba(227,172,79,.16);color:var(--accent);font-weight:600}
+.seg button.on[data-mode=disable]{background:rgba(240,113,113,.14);color:#f09393}
+.seg button:disabled{opacity:.3;cursor:not-allowed}
+.lock{font-size:11px;color:#6d7787;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:110px;border:1px solid #2a313b;border-radius:6px;padding:1px 6px}
+@media (max-width:620px){
+  .feat{flex-wrap:wrap}
+  .seg{width:100%}
+  .seg button{flex:1}
+  .feat .nm{max-width:none}
+  .lock{max-width:none}
+}
+
+/* preview */
+.preview-box{background:var(--panel-2);border:1px solid var(--line);border-radius:13px;padding:16px;
+  min-height:190px;overflow:auto}
+.preview-text{font-size:26px;line-height:1.75;white-space:pre-wrap;word-break:break-word;margin:0}
+.preview-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;
+  font-size:12px;color:var(--muted);flex-wrap:wrap}
+.preview-meta .st{display:flex;align-items:center;gap:6px}
+.preview-meta .st i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
+.preview-meta .st.out i{background:var(--ok)}
+
+/* build bar */
+.build-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+button.primary{
+  font:inherit;font-size:15px;font-weight:700;padding:12px 22px;border-radius:12px;border:0;cursor:pointer;
+  background:linear-gradient(180deg,#f0bc63,#dfa23f);color:var(--accent-ink);
+  box-shadow:0 8px 20px rgba(227,172,79,.22)
+}
+button.primary:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+button.ghost{
+  font:inherit;font-size:13.5px;padding:10px 16px;border-radius:11px;cursor:pointer;
+  background:transparent;color:#cfd6e0;border:1px solid var(--line)
+}
+button.ghost:disabled{opacity:.4;cursor:not-allowed}
+a.dl{
+  display:none;font:inherit;font-size:14px;font-weight:700;padding:11px 18px;border-radius:12px;
+  background:rgba(76,195,138,.14);color:#7ee0b0;border:1px solid rgba(76,195,138,.4);text-decoration:none
+}
+a.dl.show{display:inline-block}
+
+/* status + log */
+.status{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--muted);margin-top:12px;min-height:20px}
+.status.busy{color:var(--accent)}
+.status.ok{color:var(--ok)}
+.status.err{color:var(--err)}
+.spinner{width:13px;height:13px;border-radius:50%;border:2px solid rgba(227,172,79,.25);
+  border-top-color:var(--accent);animation:spin .8s linear infinite;flex:0 0 auto;margin-top:4px;display:none}
+.status.busy .spinner{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.log{margin:10px 0 0;padding:0;list-style:none;font-size:12.5px;color:#b9c1cd;display:flex;flex-direction:column;gap:4px}
+.log li::before{content:"•";color:var(--accent);margin-inline-end:7px}
+.log:empty{display:none}
+
+details.adv summary{cursor:pointer;font-size:13px;color:#cfd6e0;list-style:none}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary::before{content:"▸";color:var(--accent);margin-inline-end:7px;display:inline-block;transition:.15s}
+details.adv[open] summary::before{transform:rotate(90deg)}
+details.adv .body{margin-top:12px}
+
+footer{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;font-size:12.5px;color:#7f8896;
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.kbd{font-family:ui-monospace,Menlo,monospace;background:var(--panel-2);border:1px solid var(--line);
+  padding:1px 6px;border-radius:5px;font-size:11.5px}
+.hidden{display:none !important}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <rect x="1.2" y="1.2" width="45.6" height="45.6" rx="13" fill="#15181d" stroke="#e3ac4f" stroke-opacity=".5" stroke-width="1.6"/>
+        <path d="M14 20.5h12.5a6.2 6.2 0 0 1 0 12.4H17.5" stroke="#e3ac4f" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="14.6" cy="15.6" r="2.5" fill="#7fa6f5"/>
+      </svg>
+      <div>
+        <h1>خطّي</h1>
+        <p>استوديو خطوط جوه المتصفح</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge dot">شغّال على جهازك</span>
+      <span class="badge">ملفك مش بيترفع لأي سيرفر</span>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- ============ controls ============ -->
+    <section class="col">
+
+      <div class="card" id="dropCard">
+        <h2><span class="step">١</span> حمّل الخط</h2>
+        <div class="drop" id="drop">
+          <div class="ico">⌘</div>
+          <div class="big">اسحب ملف TTF أو OTF هنا</div>
+          <div class="small">أو اضغط لاختيار ملف من جهازك</div>
+        </div>
+        <input type="file" id="file" accept=".ttf,.otf,.ttc,.woff,.woff2" class="hidden">
+        <div class="chips" id="infoChips"></div>
+        <p class="hint hidden" id="fileName"></p>
+      </div>
+
+      <div id="cards" class="col hidden">
+
+        <div class="card hidden" id="axesCard">
+          <h2><span class="step">٢</span> محاور الخط المتغيّر</h2>
+          <div id="axisList"></div>
+          <label class="lbl">نسخ جاهزة</label>
+          <select id="instances"></select>
+          <label class="toggle"><input type="checkbox" id="pinAxes" checked>
+            ثبّت المحاور كلها (تطلع خط ثابت)</label>
+          <p class="hint">سيبها مفعّلة لو عايز خط ثابت عادي. لو قفلتها، المحاور هتفضل متغيّرة في الملف الناتج.</p>
+        </div>
+
+        <div class="card">
+          <h2><span class="step">٣</span> خصائص الخط</h2>
+          <div class="feat-search"><input type="text" id="featSearch" placeholder="دوّر على خاصية (ss01، صفر، أرقام…)"></div>
+          <div class="feats" id="featList"></div>
+          <p class="hint" id="featCount"></p>
+          <p class="hint"><b>فعّلها دائمًا</b> معناها إن الشكل ده هيتحول لحروف أساسية في الملف، فأي برنامج هيشوفه حتى لو مش بيدعم خصائص OpenType.
+            <b>اقفلها</b> معناها إن الخاصية هتتشال من الملف.</p>
+        </div>
+
+        <div class="card">
+          <h2><span class="step">٤</span> اسم الخط</h2>
+          <label class="lbl">اسم العيلة (Family)</label>
+          <input type="text" id="family" placeholder="مثال: Inter Custom">
+          <div class="row">
+            <div style="flex:1 1 140px">
+              <label class="lbl">النمط</label>
+              <input type="text" id="subfamily" placeholder="Regular">
+            </div>
+            <div style="flex:1 1 140px">
+              <label class="lbl">PostScript name (اختياري)</label>
+              <input type="text" id="psname">
+            </div>
+          </div>
+          <p class="hint">غيّر الاسم لو عايز تنزّل النسخة المعدّلة جنب الخط الأصلي من غير ما يحصل تعارض.</p>
+        </div>
+
+        <div class="card">
+          <details class="adv">
+            <summary>خيارات متقدمة (اختياري)</summary>
+            <div class="body">
+              <label class="lbl">احتفظ بالحروف دي بس (تنضيف الملف)</label>
+              <textarea id="subset" placeholder="اكتب الحروف والرموز اللي محتاجها، والباقي هيتشال من الملف. سيبه فاضي لو مش محتاجه."></textarea>
+              <label class="lbl">صيغة الملف الناتج</label>
+              <select id="flavor">
+                <option value="sfnt">TTF / OTF — ده اللي بيتثبت على الآيفون والويندوز</option>
+                <option value="woff2">WOFF2 — للمواقع، مش بيتثبت على الأجهزة</option>
+              </select>
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="build-bar">
+            <button class="primary" id="buildBtn" disabled>اعمل الخط</button>
+            <a class="dl" id="download" href="#">تنزيل</a>
+            <button class="ghost" id="reset">خط تاني</button>
+          </div>
+          <div class="status" id="status"><span class="spinner"></span><span id="statusText">بجهّز الأدوات...</span></div>
+          <ul class="log" id="log"></ul>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============ preview ============ -->
+    <section class="col preview-col">
+
+      <div class="card hidden" id="previewCard">
+        <h2><span class="step">◉</span> المعاينة</h2>
+        <div class="preview-box">
+          <p class="preview-text" id="previewText">خطّي — جرّب خطك هنا
+Aa Bb Cc 0123456789 { Il1O0 }
+عبدالرحمن — الفرقة الرابعة، طب أسنان
+السَّلامُ عَلَيْكُم ورحمة الله</p>
+        </div>
+        <div class="preview-meta">
+          <span class="st"><i></i><span id="previewState">الخط الأصلي</span></span>
+          <span>حجم المعاينة: <b id="sizeVal">26</b>px</span>
+        </div>
+        <label class="lbl">النص اللي عايز تجرّبه</label>
+        <textarea id="sample">خطّي — جرّب خطك هنا
+Aa Bb Cc 0123456789 { Il1O0 }
+عبدالرحمن — الفرقة الرابعة، طب أسنان
+السَّلامُ عَلَيْكُم ورحمة الله</textarea>
+        <label class="lbl">حجم المعاينة</label>
+        <input type="range" id="size" min="14" max="72" value="26">
+      </div>
+
+      <div class="card hidden" id="outBox">
+        <h2><span class="step">✓</span> الخط الناتج</h2>
+        <p class="hint" style="margin-top:0;font-size:14px;color:#dfe4ec" id="outName"></p>
+        <div class="chips" id="outChips"></div>
+        <p class="hint">على الآيفون: نزّل الملف وافتحه بتطبيق زي AnyFont أو iFont عشان يتثبت كبروفايل. على الويندوز: دوس عليه مرتين واختار Install.</p>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">؟</span> بيشتغل إزاي</h2>
+        <p class="hint" style="margin-top:0">
+          الخط بيتقرا وبيتعدّل جوه متصفحك بـ <b>fontTools</b> شغّالة على <b>Pyodide</b> (بايثون على WebAssembly).
+          مفيش أي ملف بيطلع من جهازك، ومفيش سيرفر بيستقبل حاجة.
+        </p>
+        <p class="hint">
+          <b>اللي بيعمله:</b> يثبّت خصائص OpenType في الحروف نفسها، يحوّل الخط المتغيّر لخط ثابت عند أي وزن،
+          يغيّر اسم العيلة، ويشيل الحروف الزايدة.
+        </p>
+        <p class="hint">
+          <b>حدود حقيقية:</b> الخصائص اللي فيها وصلات (liga) أو سياق (calt) مينفعش تتثبّت على الحروف،
+          لكن ينفع تتقفل. والتطبيقات اللي بترسم النص بمحرك خاص بيها (ألعاب، Flutter، WebView) مش بتتأثر بأي خط بتثبّته.
+        </p>
+      </div>
+
+    </section>
+  </div>
+
+  <footer>
+    <span>خطّي — أداة شخصية، بُنيت على fontTools و Pyodide (مفتوحة المصدر).</span>
+    <span>كل العمليات على جهازك · <span class="kbd">v1.0</span></span>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js"></script>
+<script id="engine-py" type="text/plain">
+"""
+Khatti engine - font operations that run in the browser via Pyodide.
+Pure fontTools; no network, no upload.
+"""
+import base64
+import io
+import json
+import re
+
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
+
+PROTECTED = {
+    "ccmp", "locl", "rlig", "rvrn", "init", "medi", "fina", "isol",
+    "med2", "fin2", "fin3", "mark", "mkmk", "curs", "abvm", "blwm",
+    "rclt", "stch", "rand",
+}
+
+FREEZEABLE_TAGS = re.compile(r"^(ss\d\d|cv\d\d|zero|onum|lnum|pnum|tnum|salt|aalt|frac|numr|dnom|sups|subs|sinf|ordn|case|dlig|titl|unic|ornm|swsh|cswh|hist)$")
+
+_PS_SAFE = re.compile(r"[^A-Za-z0-9\-]")
+
+
+def _open(path):
+    return TTFont(path, recalcBBoxes=False, recalcTimestamp=False)
+
+
+def _axes(font):
+    if "fvar" not in font:
+        return []
+    out = []
+    for a in font["fvar"].axes:
+        try:
+            label = font["name"].getDebugName(a.axisNameID) or a.axisTag
+        except Exception:
+            label = a.axisTag
+        out.append({"tag": a.axisTag, "label": label, "min": a.minValue,
+                    "default": a.defaultValue, "max": a.maxValue})
+    return out
+
+
+def _instances(font):
+    if "fvar" not in font:
+        return []
+    out = []
+    for inst in font["fvar"].instances:
+        try:
+            label = font["name"].getDebugName(inst.subfamilyNameID) or ""
+        except Exception:
+            label = ""
+        out.append({"name": label, "coords": dict(inst.coordinates)})
+    return out
+
+
+def _lookup_kind(lookup):
+    kind = lookup.LookupType
+    subs = lookup.SubTable
+    if kind == 7:
+        kinds = {st.ExtensionLookupType for st in subs}
+        if len(kinds) != 1:
+            return (None, [])
+        kind = kinds.pop()
+        subs = [st.ExtSubTable for st in subs]
+    return (kind, subs)
+
+
+def _lookup_map(lookup):
+    kind, subs = _lookup_kind(lookup)
+    if kind == 1:
+        m = {}
+        for st in subs:
+            m.update(getattr(st, "mapping", {}) or {})
+        return m
+    if kind == 3:
+        m = {}
+        for st in subs:
+            for g, alts in (getattr(st, "alternates", {}) or {}).items():
+                if alts:
+                    m[g] = alts[0]
+        return m
+    return None
+
+
+def _feature_records(table, tag):
+    if table is None:
+        return []
+    t = table.table
+    if not t.FeatureList:
+        return []
+    return [fr for fr in t.FeatureList.FeatureRecord if fr.FeatureTag == tag]
+
+
+def _features(font):
+    tags = set()
+    for key in ("GSUB", "GPOS"):
+        if key not in font:
+            continue
+        t = font[key].table
+        if t.FeatureList:
+            for fr in t.FeatureList.FeatureRecord:
+                tags.add(fr.FeatureTag)
+    out = []
+    for tag in sorted(tags):
+        info = {"tag": tag, "freezeable": False, "reason": "", "reason_full": "",
+                "protected": tag in PROTECTED}
+
+        def why(short, full):
+            info["reason"] = short
+            info["reason_full"] = full
+            return info
+
+        recs = _feature_records(font.get("GSUB"), tag)
+        if not recs:
+            out.append(why("GPOS بس", "الخاصية دي موجودة في جداول التموضع بس، مفيش فيها تبديل حروف يتقفل"))
+            continue
+        idxs = set()
+        for fr in recs:
+            idxs.update(fr.Feature.LookupListIndex or [])
+        if not idxs:
+            out.append(why("مفيش تبديل", "الخاصية دي فاضية، مفيش فيها أي تبديل"))
+            continue
+        if tag in PROTECTED:
+            out.append(why("أساسية", "خاصية أساسية لتشكيل الحروف (زي بدايات ووسط ونهايات الكلمة العربية)، مش هتتلمس"))
+            continue
+        if not FREEZEABLE_TAGS.match(tag):
+            out.append(why("مش بتتقفل", "النوع ده من الخصائص مش بيتقفل على الحروف، بس ينفع تقفله"))
+            continue
+        lookups = font["GSUB"].table.LookupList.Lookup
+        ok = True
+        for i in idxs:
+            if i >= len(lookups):
+                ok = False
+                break
+            kind, _ = _lookup_kind(lookups[i])
+            if kind not in (1, 3):
+                ok = False
+        if ok:
+            info["freezeable"] = True
+            info["reason"] = ""
+            info["reason_full"] = "بتتقفل على الحروف"
+        else:
+            why("فيها وصلات/سياق",
+                "فيها وصلات (liga) أو تبديل سياقي (calt)، فمينفعش تتثبّت على الحروف — بس ينفع تقفلها")
+        out.append(info)
+    return out
+
+
+def inspect_font(path):
+    font = _open(path)
+    cmap = font.getBestCmap() or {}
+    name = font["name"]
+    try:
+        family = name.getDebugName(16) or name.getDebugName(1) or ""
+        subfamily = name.getDebugName(17) or name.getDebugName(2) or ""
+        full = name.getDebugName(4) or ""
+        ps = name.getDebugName(6) or ""
+    except Exception:
+        family = subfamily = full = ps = ""
+    info = {
+        "ok": True, "family": family, "subfamily": subfamily,
+        "full_name": full, "ps_name": ps,
+        "is_variable": "fvar" in font, "axes": _axes(font),
+        "instances": _instances(font), "features": _features(font),
+        "glyphs": len(font.getGlyphOrder()), "chars": len(cmap),
+        "flavor": font.flavor or "sfnt",
+        "outline": "CFF" if ("CFF " in font or "CFF2" in font) else "TrueType",
+        "tables": sorted(font.keys()),
+    }
+    font.close()
+    return json.dumps(info, ensure_ascii=False)
+
+
+def _apply_axes(font, axes):
+    if not axes or "fvar" not in font:
+        return font, []
+    log = []
+    limits = {}
+    avail = {a.axisTag: (a.minValue, a.maxValue) for a in font["fvar"].axes}
+    for tag, val in axes.items():
+        if tag not in avail:
+            continue
+        lo, hi = avail[tag]
+        v = max(lo, min(hi, float(val)))
+        limits[tag] = v
+        log.append("%s = %g" % (tag, v))
+    if not limits:
+        return font, log
+    try:
+        font = instancer.instantiateVariableFont(font, limits, inplace=False, optimize=True)
+        log.append("اتعمل نسخة ثابتة من الخط المتغيّر")
+    except Exception as e:
+        log.append("تحذير: تعذّر تثبيت محاور الخط: %s" % e)
+    return font, log
+
+
+def _freeze(font, tags):
+    log = []
+    if "GSUB" not in font:
+        return log
+    lookups = font["GSUB"].table.LookupList.Lookup
+    cmap_tables = [t for t in font["cmap"].tables if t.isUnicode()]
+    for tag in tags:
+        if tag in PROTECTED:
+            log.append("سيبت %s لأنها أساسية" % tag)
+            continue
+        recs = _feature_records(font.get("GSUB"), tag)
+        idxs = []
+        for fr in recs:
+            idxs.extend(fr.Feature.LookupListIndex or [])
+        if not idxs:
+            continue
+        maps = []
+        ok = True
+        for i in idxs:
+            m = _lookup_map(lookups[i])
+            if m is None:
+                ok = False
+                break
+            maps.append(m)
+        if not ok:
+            log.append("مقدرتش أقفل %s (فيها وصلات أو سياق)" % tag)
+            continue
+        changed = 0
+        for ct in cmap_tables:
+            cm = ct.cmap
+            for cp, g in list(cm.items()):
+                cur = g
+                for m in maps:
+                    cur = m.get(cur, cur)
+                if cur != g:
+                    cm[cp] = cur
+                    changed += 1
+        for fr in recs:
+            fr.Feature.LookupListIndex = []
+        log.append("اتقفلت %s (%d حرف اتغيّر)" % (tag, changed))
+    return log
+
+
+def _disable(font, tags):
+    log = []
+    for key in ("GSUB", "GPOS"):
+        if key not in font:
+            continue
+        for tag in tags:
+            if tag in PROTECTED:
+                continue
+            recs = _feature_records(font.get(key), tag)
+            for fr in recs:
+                fr.Feature.LookupListIndex = []
+            if recs:
+                log.append("اتقفلت %s من %s" % (tag, key))
+    return log
+
+
+def _rename(font, family, subfamily, ps_name):
+    log = []
+    if not family and not subfamily and not ps_name:
+        return log
+    name = font["name"]
+    fam = (family or "").strip()
+    sub = (subfamily or "").strip()
+    if not sub:
+        sub = name.getDebugName(2) or "Regular"
+    if not fam:
+        fam = name.getDebugName(16) or name.getDebugName(1) or "Font"
+    full = fam if sub.lower() in ("regular", "normal") else "%s %s" % (fam, sub)
+    ps = (ps_name or "").strip() or (fam + "-" + sub)
+    ps = _PS_SAFE.sub("", ps.replace(" ", ""))[:63] or "KhattiFont"
+    mapping = {1: fam, 16: fam, 21: fam, 2: sub, 17: sub, 22: sub,
+               4: full, 6: ps, 3: "%s;Khatti;%s" % (fam, ps)}
+    for rec in list(name.names):
+        if rec.nameID in mapping:
+            try:
+                name.setName(mapping[rec.nameID], rec.nameID, rec.platformID, rec.platEncID, rec.langID)
+            except Exception:
+                pass
+    for nid in (1, 2, 4, 6):
+        if not any(r.nameID == nid for r in name.names):
+            name.setName(mapping[nid], nid, 3, 1, 0x409)
+    log.append("اسم العيلة بقى: %s" % fam)
+    return log
+
+
+def build(path, options_json):
+    opts = json.loads(options_json) if isinstance(options_json, str) else options_json
+    font = _open(path)
+    log = []
+    axes = opts.get("axes") or {}
+    if axes:
+        font, l = _apply_axes(font, axes)
+        log += l
+    freeze = [t for t in (opts.get("freeze") or []) if t]
+    disable = [t for t in (opts.get("disable") or []) if t]
+    if freeze:
+        log += _freeze(font, freeze)
+    if disable:
+        log += _disable(font, disable)
+    log += _rename(font, opts.get("family"), opts.get("subfamily"), opts.get("ps_name"))
+
+    subset_text = (opts.get("subset_text") or "").strip()
+    if subset_text:
+        try:
+            from fontTools import subset as ftsubset
+            o = ftsubset.Options()
+            o.layout_features = ["*"]
+            o.name_IDs = ["*"]
+            o.name_legacy = True
+            o.notdef_outline = True
+            o.recommended_glyphs = True
+            o.glyph_names = True
+            o.hinting = True
+            o.drop_tables = []
+            sub = ftsubset.Subsetter(options=o)
+            sub.populate(text=subset_text)
+            sub.subset(font)
+            log.append("اتحذفت الحروف اللي مش مستخدمة")
+        except Exception as e:
+            log.append("تحذير: الحذف الجزئي فشل: %s" % e)
+
+    flavor = (opts.get("flavor") or "sfnt").lower()
+    woff2 = False
+    if flavor == "woff2":
+        try:
+            import brotli  # noqa: F401
+            font.flavor = "woff2"
+            woff2 = True
+        except Exception:
+            font.flavor = None
+            log.append("تحذير: ضغط WOFF2 مش متاح هنا، هنزّل TTF")
+
+    buf = io.BytesIO()
+    font.save(buf, reorderTables=True)
+    data = buf.getvalue()
+    font.close()
+
+    fam = (opts.get("family") or "").strip() or "font"
+    is_cff = ("CFF " in font) or ("CFF2" in font)
+    ext = ".woff2" if woff2 else (".otf" if is_cff else ".ttf")
+    out_name = (_PS_SAFE.sub("", fam.replace(" ", "")) or "font") + ext
+    return json.dumps({"ok": True, "log": log, "filename": out_name,
+                       "size": len(data), "data": base64.b64encode(data).decode("ascii")})
+
+</script>
+<script>
+'use strict';
+
+/* خطّي — كل عمليات الخط بتحصل على جهاز المستخدم.
+   الأدوات: Pyodide (Python في المتصفح) + fontTools.
+   مفيش أي ملف بيتطلع من المتصفح. */
+
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+
+const FEATURE_LABELS = {
+  zero: 'صفر مشطوب', onum: 'أرقام قديمة الطراز', lnum: 'أرقام عادية',
+  pnum: 'أرقام متناسبة', tnum: 'أرقام جدولية', salt: 'شكل بديل تزييني',
+  aalt: 'كل البدائل', frac: 'كسور', numr: 'بسط الكسر', dnom: 'مقام الكسر',
+  sups: 'حروف علوية', subs: 'حروف سفلية', sinf: 'حروف سفلية علمية',
+  ordn: 'ترتيب (1st)', case: 'أشكال حالة الأحرف', dlig: 'وصلات اختيارية',
+  liga: 'وصلات', calt: 'بدائل سياقية', kern: 'تقارب الحروف',
+  ccmp: 'تركيب الحروف', locl: 'أشكال محلية', rlig: 'وصلات مطلوبة',
+  init: 'أول الكلمة', medi: 'وسط الكلمة', fina: 'آخر الكلمة', isol: 'منفصل',
+  mark: 'علامات التشكيل', mkmk: 'تركيب العلامات', rvrn: 'بدائل الاختلاف',
+  cpsp: 'تباعد الحروف الكبيرة', clig: 'وصلات سياقية', hlig: 'وصلات تاريخية',
+  swsh: 'بدائل مزخرفة', titl: 'أحرف عناوين', ornm: 'زخارف', hist: 'أشكال تاريخية',
+  cswh: 'بدائل مزخرفة سياقية', unic: 'توحيد الأشكال'
+};
+
+const AXIS_LABELS = {
+  wght: 'السُمك (الوزن)', wdth: 'العرض', opsz: 'الحجم البصري', slnt: 'الميل',
+  ital: 'مائل', GRAD: 'التدرّج', XTRA: 'اتساع الحروف', YOPQ: 'سُمك الخطوط',
+  CASL: 'عفوية', MONO: 'أحادي المسافة', SOFT: 'نعومة', WONK: 'غرابة'
+};
+
+const state = {
+  py: null,
+  ready: false,
+  fileName: '',
+  info: null,
+  axes: {},
+  pinAxes: true,
+  featMode: {},
+  origFace: null,
+  outFace: null,
+  out: null,
+  busy: false
+};
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+function setStatus(text, kind) {
+  const box = $('#status');
+  box.className = 'status' + (kind ? ' ' + kind : '');
+  $('#statusText').textContent = text;
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function featureLabel(tag) {
+  if (FEATURE_LABELS[tag]) return FEATURE_LABELS[tag];
+  let m = /^ss(\d\d)$/.exec(tag);
+  if (m) return 'مجموعة أسلوبية ' + Number(m[1]);
+  m = /^cv(\d\d)$/.exec(tag);
+  if (m) return 'بديل حرف ' + Number(m[1]);
+  return 'خاصية';
+}
+
+function axisLabel(tag, fallback) {
+  return AXIS_LABELS[tag] || fallback || tag;
+}
+
+/* ---------- boot ---------- */
+
+async function boot() {
+  setStatus('بجهّز أدوات الخط جوه المتصفح... أول مرة بتنزّل حوالي ١٢ ميجا، بعد كده بتتخزن.', 'busy');
+  try {
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    await py.loadPackage(['fonttools', 'brotli']);
+    py.FS.writeFile('/engine.py', $('#engine-py').textContent);
+    await py.runPythonAsync("import sys\nif '/' not in sys.path: sys.path.insert(0, '/')\nimport engine");
+    state.py = py;
+    state.ready = true;
+    setStatus('جاهز. حمّل خط TTF أو OTF.', 'ok');
+    $('#drop').classList.add('ready');
+  } catch (e) {
+    setStatus('مش عارف أحمّل أدوات الخط: ' + (e && e.message ? e.message : e), 'err');
+  }
+}
+
+/* ---------- load font ---------- */
+
+async function loadFont(file) {
+  if (!state.ready) { setStatus('لسه الأدوات بتتحمّل، استنى شوية.', 'busy'); return; }
+  if (state.busy) return;
+  const okExt = /\.(ttf|otf|ttc|woff2?)$/i.test(file.name);
+  if (!okExt) { setStatus('الملف لازم يكون TTF أو OTF.', 'err'); return; }
+  state.busy = true;
+  setStatus('بقرا الملف: ' + file.name, 'busy');
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    state.py.FS.writeFile('/input.bin', buf);
+    const info = JSON.parse(state.py.runPython("engine.inspect_font('/input.bin')"));
+    state.info = info;
+    state.fileName = file.name;
+    state.featMode = {};
+    state.axes = {};
+    (info.axes || []).forEach(a => { state.axes[a.tag] = a.default; });
+    state.pinAxes = true;
+
+    // معاينة بالخط الأصلي
+    await registerFace('orig', buf);
+    $('#previewText').style.fontFamily = "'khatti-orig'";
+    applyPreviewSettings();
+
+    // الاسم المقترح
+    const fam = (info.family || 'Font').trim();
+    $('#family').value = fam + ' Custom';
+    $('#subfamily').value = info.subfamily || 'Regular';
+    $('#psname').value = '';
+    $('#psname').placeholder = 'بيتظبط لوحده';
+
+    renderInfo();
+    renderAxes();
+    renderFeatures();
+    $('#cards').classList.remove('hidden');
+    $('#previewCard').classList.remove('hidden');
+    $('#buildBtn').disabled = false;
+    $('#outBox').classList.add('hidden');
+    $('#download').classList.remove('show');
+    $('#log').innerHTML = '';
+    setStatus('الخط اتحمّل: ' + fam + '. ظبط اللي عايزه وبعدين اضغط "اعمل الخط".', 'ok');
+  } catch (e) {
+    setStatus('مشكلة في قراية الخط: ' + (e && e.message ? e.message : e), 'err');
+  } finally {
+    state.busy = false;
+  }
+}
+
+async function registerFace(kind, bytes) {
+  const name = 'khatti-' + kind;
+  if (kind === 'orig' && state.origFace) { document.fonts.delete(state.origFace); state.origFace = null; }
+  if (kind === 'out' && state.outFace) { document.fonts.delete(state.outFace); state.outFace = null; }
+  const face = new FontFace(name, bytes);
+  await face.load();
+  document.fonts.add(face);
+  if (kind === 'orig') state.origFace = face; else state.outFace = face;
+  return face;
+}
+
+/* ---------- info ---------- */
+
+function renderInfo() {
+  const i = state.info;
+  const chips = [];
+  chips.push(`<span class="chip"><b>${i.glyphs}</b> شكل حرف</span>`);
+  chips.push(`<span class="chip"><b>${i.chars}</b> حرف/رمز</span>`);
+  chips.push(`<span class="chip">${i.outline === 'CFF' ? 'خط CFF (OTF)' : 'خط TrueType (TTF)'}</span>`);
+  chips.push(i.is_variable
+    ? `<span class="chip acc">خط متغيّر — ${i.axes.length} محور</span>`
+    : `<span class="chip">خط ثابت</span>`);
+  $('#infoChips').innerHTML = chips.join('');
+  $('#fileName').textContent = state.fileName;
+  $('#fileName').classList.remove('hidden');
+}
+
+/* ---------- axes ---------- */
+
+function renderAxes() {
+  const i = state.info;
+  const card = $('#axesCard');
+  if (!i.is_variable) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+
+  const inst = $('#instances');
+  inst.innerHTML = '<option value="">— اختار نسخة جاهزة —</option>' +
+    (i.instances || []).map((x, n) =>
+      `<option value="${n}">${x.name || ('نسخة ' + (n + 1))}</option>`).join('');
+
+  $('#axisList').innerHTML = i.axes.map(a => `
+    <div class="axis" data-tag="${a.tag}">
+      <div class="axis-head">
+        <span>${axisLabel(a.tag, a.label)} <span class="tag">${a.tag}</span></span>
+        <span class="val" id="val-${a.tag}">${fmt(a.default)}</span>
+      </div>
+      <input type="range" min="${a.min}" max="${a.max}" step="${step(a)}" value="${a.default}" data-tag="${a.tag}">
+    </div>`).join('');
+
+  $$('#axisList input[type=range]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const tag = inp.dataset.tag;
+      state.axes[tag] = parseFloat(inp.value);
+      $('#val-' + tag).textContent = fmt(state.axes[tag]);
+      applyPreviewSettings();
+      $('#instances').value = '';
+    });
+  });
+
+  $('#instances').addEventListener('change', (e) => {
+    const idx = e.target.value;
+    if (idx === '') return;
+    const coords = state.info.instances[Number(idx)].coords;
+    Object.keys(coords).forEach(tag => {
+      if (!(tag in state.axes)) return;
+      state.axes[tag] = coords[tag];
+      const inp = $(`#axisList input[data-tag="${tag}"]`);
+      if (inp) inp.value = coords[tag];
+      const lab = $('#val-' + tag);
+      if (lab) lab.textContent = fmt(coords[tag]);
+    });
+    applyPreviewSettings();
+  });
+}
+
+function step(a) {
+  const span = a.max - a.min;
+  return span <= 3 ? 0.1 : 1;
+}
+
+function fmt(v) {
+  return Number(v).toFixed(Math.abs(v % 1) > 0.001 ? 1 : 0);
+}
+
+/* ---------- features ---------- */
+
+function renderFeatures() {
+  const list = state.info.features || [];
+  const box = $('#featList');
+  box.innerHTML = list.map(f => {
+    const tag = f.tag;
+    const mode = state.featMode[tag] || 'keep';
+    const canFreeze = f.freezeable && !f.protected;
+    const canDisable = !f.protected;
+    const note = canFreeze ? '' : (f.reason || '');
+    const noteTitle = escapeHtml(f.reason_full || '');
+    return `<div class="feat" data-tag="${tag}" title="${noteTitle}">
+      <div class="left">
+        <span class="tag">${tag}</span>
+        <span class="nm">${featureLabel(tag)}</span>
+        ${note ? `<span class="lock">${note}</span>` : ''}
+      </div>
+      <div class="seg" data-tag="${tag}">
+        <button data-mode="keep" class="${mode === 'keep' ? 'on' : ''}">زي ما هي</button>
+        <button data-mode="freeze" class="${mode === 'freeze' ? 'on' : ''}" ${canFreeze ? '' : 'disabled'}>فعّلها دائمًا</button>
+        <button data-mode="disable" class="${mode === 'disable' ? 'on' : ''}" ${canDisable ? '' : 'disabled'}>اقفلها</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  $$('#featList .seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tag = btn.parentElement.dataset.tag;
+      state.featMode[tag] = btn.dataset.mode;
+      $$(`#featList .seg[data-tag="${tag}"] button`).forEach(b =>
+        b.classList.toggle('on', b.dataset.mode === btn.dataset.mode));
+      applyPreviewSettings();
+    });
+  });
+
+  const count = list.filter(f => f.freezeable).length;
+  $('#featCount').textContent = `${list.length} خاصية · ${count} منهم يتقفلوا على الحروف`;
+}
+
+function filterFeatures() {
+  const q = $('#featSearch').value.trim().toLowerCase();
+  $$('#featList .feat').forEach(row => {
+    const tag = row.dataset.tag.toLowerCase();
+    const name = row.querySelector('.nm').textContent.toLowerCase();
+    row.classList.toggle('hidden', q && !(tag.includes(q) || name.includes(q)));
+  });
+}
+
+/* ---------- live preview of the original font ---------- */
+
+function applyPreviewSettings() {
+  const t = $('#previewText');
+  const i = state.info;
+  if (!i) return;
+  const vars = [];
+  if (i.is_variable) {
+    Object.keys(state.axes).forEach(tag => vars.push(`"${tag}" ${state.axes[tag]}`));
+  }
+  t.style.fontVariationSettings = vars.join(', ');
+  const feats = [];
+  Object.keys(state.featMode).forEach(tag => {
+    const m = state.featMode[tag];
+    if (m === 'freeze') feats.push(`"${tag}" 1`);
+    if (m === 'disable') feats.push(`"${tag}" 0`);
+  });
+  t.style.fontFeatureSettings = feats.join(', ') || 'normal';
+}
+
+/* ---------- build ---------- */
+
+async function buildFont() {
+  if (!state.ready || !state.info || state.busy) return;
+  state.busy = true;
+  $('#buildBtn').disabled = true;
+  $('#download').classList.remove('show');
+  setStatus('بعمل الخط... ممكن ياخد ثواني حسب حجم الخط.', 'busy');
+  try {
+    const freeze = [], disable = [];
+    Object.keys(state.featMode).forEach(tag => {
+      if (state.featMode[tag] === 'freeze') freeze.push(tag);
+      if (state.featMode[tag] === 'disable') disable.push(tag);
+    });
+    const axes = {};
+    if (state.info.is_variable && state.pinAxes) {
+      state.info.axes.forEach(a => { axes[a.tag] = state.axes[a.tag]; });
+    }
+    const opts = {
+      axes,
+      freeze,
+      disable,
+      family: $('#family').value.trim(),
+      subfamily: $('#subfamily').value.trim(),
+      ps_name: $('#psname').value.trim(),
+      subset_text: $('#subset').value,
+      flavor: $('#flavor').value
+    };
+    state.py.globals.set('KHATTI_OPTS', JSON.stringify(opts));
+    const res = JSON.parse(state.py.runPython("engine.build('/input.bin', KHATTI_OPTS)"));
+    const bytes = b64ToBytes(res.data);
+
+    // تحقق حقيقي: هل المتصفح نفسه يقدر يحمّل الملف الناتج؟
+    try {
+      await registerFace('out', bytes);
+    } catch (e) {
+      throw new Error('الملف الناتج مش سليم ومتصفحك مش قادر يحمّله.');
+    }
+
+    // قراءة الملف الناتج للتأكد من الاسم والحجم
+    state.py.FS.writeFile('/output.bin', bytes);
+    const outInfo = JSON.parse(state.py.runPython("engine.inspect_font('/output.bin')"));
+
+    state.out = { bytes, filename: res.filename, size: res.size };
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'font/ttf' }));
+    const dl = $('#download');
+    dl.href = url;
+    dl.download = res.filename;
+    dl.textContent = `نزّل ${res.filename} (${kb(res.size)})`;
+    dl.classList.add('show');
+
+    $('#outBox').classList.remove('hidden');
+    $('#outName').textContent = `${outInfo.family} · ${outInfo.subfamily}`;
+    $('#outChips').innerHTML = [
+      `<span class="chip"><b>${kb(res.size)}</b></span>`,
+      `<span class="chip">${outInfo.glyphs} شكل حرف</span>`,
+      `<span class="chip">${outInfo.chars} حرف/رمز</span>`,
+      `<span class="chip ${outInfo.is_variable ? 'acc' : ''}">${outInfo.is_variable ? 'لسه متغيّر (' + outInfo.axes.length + ' محور)' : 'خط ثابت'}</span>`,
+      `<span class="chip">${outInfo.outline === 'CFF' ? 'OTF' : 'TTF'}</span>`
+    ].join('');
+
+    $('#log').innerHTML = (res.log || []).map(l => `<li>${escapeHtml(l)}</li>`).join('');
+
+    // المعاينة بالخط الناتج
+    $('#previewText').style.fontFamily = "'khatti-out'";
+    $('#previewText').style.fontVariationSettings = 'normal';
+    $('#previewText').style.fontFeatureSettings = 'normal';
+    $('#previewState').textContent = 'الخط الناتج';
+    $('#previewState').parentElement.classList.add('out');
+
+    setStatus('خلص. الملف جاهز للتنزيل.', 'ok');
+  } catch (e) {
+    setStatus('حصلت مشكلة: ' + (e && e.message ? e.message : e), 'err');
+  } finally {
+    state.busy = false;
+    $('#buildBtn').disabled = false;
+  }
+}
+
+function kb(n) {
+  return n > 1024 * 1024 ? (n / 1048576).toFixed(1) + ' ميجا' : Math.round(n / 1024) + ' ك.ب';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ---------- wiring ---------- */
+
+document.addEventListener('DOMContentLoaded', () => {
+  const drop = $('#drop');
+  const input = $('#file');
+
+  drop.addEventListener('click', () => input.click());
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault(); drop.classList.remove('over');
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFont(e.dataTransfer.files[0]);
+  });
+  input.addEventListener('change', () => {
+    if (input.files && input.files[0]) loadFont(input.files[0]);
+  });
+
+  $('#pinAxes').addEventListener('change', (e) => {
+    state.pinAxes = e.target.checked;
+    applyPreviewSettings();
+  });
+
+  $('#featSearch').addEventListener('input', filterFeatures);
+
+  $('#sample').addEventListener('input', (e) => {
+    $('#previewText').textContent = e.target.value;
+  });
+  $('#size').addEventListener('input', (e) => {
+    $('#previewText').style.fontSize = e.target.value + 'px';
+    $('#sizeVal').textContent = e.target.value;
+  });
+
+  $('#buildBtn').addEventListener('click', buildFont);
+
+  $('#reset').addEventListener('click', () => {
+    state.info = null; state.out = null;
+    $('#cards').classList.add('hidden');
+    $('#previewCard').classList.add('hidden');
+    $('#buildBtn').disabled = true;
+    $('#download').classList.remove('show');
+    $('#fileName').classList.add('hidden');
+    $('#file').value = '';
+    setStatus(state.ready ? 'جاهز. حمّل خط TTF أو OTF.' : 'الأدوات لسه بتتحمّل.', state.ready ? 'ok' : 'busy');
+  });
+
+  boot();
+});
+
+</script>
+</body>
+</html>
